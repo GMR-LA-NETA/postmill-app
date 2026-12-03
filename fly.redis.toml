@@ -1,0 +1,19 @@
+# Private Redis for post-laneta, reachable only on the laneta org's private network at
+# post-laneta-redis.internal:6379 (IPv6 — the app's REDIS_URL carries ?family=6 for ioredis).
+# REDIS_PASSWORD is a Fly secret. Deploy: fly deploy -c fly.redis.toml
+app = "post-laneta-redis"
+primary_region = "iad"
+
+[build]
+  image = "redis:7.2-alpine"
+
+[experimental]
+  cmd = ["sh", "-c", "exec redis-server --requirepass \"$REDIS_PASSWORD\" --bind '* -::*' --dir /data --appendonly yes --maxmemory 200mb --maxmemory-policy noeviction"]
+
+[[mounts]]
+  source = "redis_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

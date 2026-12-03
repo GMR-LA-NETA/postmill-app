@@ -1,0 +1,45 @@
+# Fly.io deployment of the all-in-one image (nginx :5000 → backend :3000 + frontend :4200).
+# Secrets (JWT_SECRET, DATABASE_URL, REDIS_URL, INNGEST_*, S3_*) come from .env via `fly secrets import`.
+app = "post-laneta"
+primary_region = "iad"
+
+[build]
+  image = "ghcr.io/postmill-ai/postmill-app:v1.6.0"
+
+[env]
+  FRONTEND_URL = "https://posts.laneta.com"
+  MAIN_URL = "https://posts.laneta.com"
+  NEXT_PUBLIC_BACKEND_URL = "https://posts.laneta.com/api"
+  BACKEND_INTERNAL_URL = "http://localhost:3000"
+  IS_GENERAL = "true"
+  DISABLE_REGISTRATION = "false"
+  # Platform storage in Tigris (S3) instead of a Fly volume: the image runs as a
+  # non-root user and a root-owned volume at /uploads would not be writable.
+  STORAGE_PROVIDER = "s3"
+  S3_REGION = "auto"
+  S3_ENDPOINT = "https://fly.storage.tigris.dev"
+  # Background jobs on the self-hosted Inngest engine (app post-laneta-inngest, fly.inngest.toml).
+  # Both directions stay on Fly's private network: the engine calls the backend directly on
+  # :3000 (it binds IPv6 "::"; nginx :5000 is IPv4-only), bypassing nginx's /api prefix.
+  USE_INNGEST = "true"
+  INNGEST_BASE_URL = "http://post-laneta-inngest.internal:8288"
+  INNGEST_SERVE_ORIGIN = "http://post-laneta.internal:3000"
+  INNGEST_SERVE_PATH = "/api/inngest"
+
+[http_service]
+  internal_port = 5000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "90s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/api/health/live"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "4096mb"

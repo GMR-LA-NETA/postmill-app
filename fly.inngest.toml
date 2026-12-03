@@ -1,0 +1,19 @@
+# Self-hosted Inngest engine for post-laneta (replaces Inngest Cloud: no plan concurrency caps).
+# Private only: no public IP. Postmill reaches it at http://post-laneta-inngest.internal:8288 and
+# it calls Postmill's backend directly at http://post-laneta.internal:3000/api/inngest.
+# Secrets: INNGEST_EVENT_KEY, INNGEST_SIGNING_KEY (same values as on post-laneta),
+#          INNGEST_POSTGRES_URI (Supabase, database "inngest"), INNGEST_REDIS_URI.
+# Deploy: fly deploy -c fly.inngest.toml
+# UI (private): fly proxy 8288 -a post-laneta-inngest  → http://localhost:8288
+app = "post-laneta-inngest"
+primary_region = "iad"
+
+[build]
+  image = "inngest/inngest:v1.53.0"
+
+[experimental]
+  cmd = ["sh", "-c", "exec inngest start --host '[::]' --port 8288 --event-key \"$INNGEST_EVENT_KEY\" --signing-key \"$INNGEST_SIGNING_KEY\" --postgres-uri \"$INNGEST_POSTGRES_URI\" --redis-uri \"$INNGEST_REDIS_URI\" --sdk-url http://post-laneta.internal:3000/api/inngest"]
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1024mb"
