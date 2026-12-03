@@ -1,0 +1,5 @@
+# Files that run inside the Linux container must keep LF even on Windows checkouts
+# (core.autocrlf=true turns entrypoint.sh into CRLF and the container exits with code 2).
+*.sh text eol=lf
+*.conf text eol=lf
+Dockerfile text eol=lf
