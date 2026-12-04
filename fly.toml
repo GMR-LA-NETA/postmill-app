@@ -4,7 +4,9 @@ app = "post-laneta"
 primary_region = "iad"
 
 [build]
-  image = "ghcr.io/postmill-ai/postmill-app:v1.6.0"
+  # La Neta build: v1.6.0 + the /auth/null fix, built on Fly from main (df3ea0d8).
+  # Build from an LF checkout (core.autocrlf=false), or the image exits on boot.
+  image = "registry.fly.io/post-laneta:laneta-main-df3ea0d8"
 
 [env]
   FRONTEND_URL = "https://posts.laneta.com"
